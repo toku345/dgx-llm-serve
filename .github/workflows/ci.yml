@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      # Run gh actions-lock after changing any uses reference.
+      - name: Verify Actions Lock
+        uses: github/gh-actions-lock@verify/v0.5.1
+
+      - name: Validate TensorRT-LLM
+        run: docker compose -f backends/trtllm/compose.yml --profile '*' config --quiet
+
+      - name: Validate vLLM
+        run: docker compose -f backends/vllm/compose.yml --profile '*' config --quiet
+
+      - name: Validate NIM
+        env:
+          NGC_API_KEY: placeholder
+        run: docker compose -f backends/nim/compose.yml config --quiet
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: '0.13.13'
+          enable-cache: false
+
+      - name: Check uv.lock
+        run: uv lock --check
