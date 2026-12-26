@@ -3,4 +3,4 @@ name = "dgx-llm-serve"
 version = "0.1.0"
 description = "LLM inference backends for DGX Spark (TensorRT-LLM, vLLM, NVIDIA NIM)"
 requires-python = ">=3.13,<3.14"
-dependencies = ["aiperf>=0.13.0,<1.0"]
+dependencies = ["aiperf>=0.15.0,<1.0"]
