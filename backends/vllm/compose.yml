@@ -258,3 +258,46 @@ services:
       - image=1
       - --trust-remote-code
       - --enforce-eager
+
+  vllm-gemma4:
+    <<: *common
+    profiles: ["gemma4"]
+    image: vllm/vllm-openai:v0.34.0@sha256:e40eb98263fa13418dda684147d73e8ec4a2b0e056a37e955dc189cd1b11dd16
+    restart: "no"
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - HF_HUB_OFFLINE=1
+      - VLLM_NO_USAGE_STATS=1
+    volumes:
+      - type: bind
+        source: ${HOME}/model_weights/google/gemma-4-26B-A4B-it
+        target: /app/model/google/gemma-4-26B-A4B-it
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 1800s
+    command:
+      - /app/model/google/gemma-4-26B-A4B-it
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "8000"
+      - --served-model-name
+      - google/gemma-4-26B-A4B-it
+      - --dtype
+      - bfloat16
+      - --tensor-parallel-size
+      - "1"
+      - --gpu-memory-utilization
+      - "0.70"
+      - --max-model-len
+      - "8192"
+      - --max-num-seqs
+      - "1"
+      - --language-model-only
+      - --no-enable-prefix-caching
