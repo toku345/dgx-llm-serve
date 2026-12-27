@@ -6,6 +6,7 @@ vLLM を使用した LLM サービング環境。
 
 | プロファイル | モデル | 特徴 |
 |-------------|--------|------|
+| gemma4 | Gemma 4 26B A4B IT | BF16、テキスト専用。[専用の起動手順](#gemma-4-26b-a4b-itbf16) |
 | qwen | Qwen3-Coder-30B-A3B-Instruct | ツール呼び出し対応 |
 | qwen35 | Qwen3.5-35B-A3B-FP8 | Gated DeltaNet + MoE, FP8 量子化, thinking モード（reasoning_content 分離）, テキスト専用モード（ビジョン無効化） |
 | nemotron | NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4 | 高速推論 |
@@ -30,6 +31,56 @@ docker compose --profile nemotron-vl up
 # マルチモデル (Qwen3-Coder + Nemotron を単一ポートで同時起動)
 docker compose --profile multi up
 ```
+
+## Gemma 4 26B A4B IT（BF16）
+
+`backends/vllm/` で実行します。ARM64 用の vLLM 0.34.0 を digest で固定しています。
+事前にディスクの空き（重み約 51.6 GB とイメージの展開分）、GPU の空き、ポート 8000 の空きを確認してください。
+別の版が保存済みの場合は上書きせず、配置先を確認してください。
+
+```bash
+model=google/gemma-4-26B-A4B-it
+revision=4d7ae4984b7db7de8f8457170b3f1a419ee76d52
+dir="$HOME/model_weights/$model"
+hf download "$model" --revision "$revision" --local-dir "$dir" --dry-run
+hf download "$model" --revision "$revision" --local-dir "$dir"
+```
+
+他のプロファイルと区別するため、すべての操作で同じプロジェクト名を指定します。
+コンテナはモデルを読み取り専用でマウントし、Hub への接続を無効にします。
+
+```bash
+docker compose -p dgx-gemma4 --profile gemma4 up -d
+docker compose -p dgx-gemma4 --profile gemma4 logs --tail 30
+curl -fsS http://127.0.0.1:8000/health
+curl -fsS http://127.0.0.1:8000/v1/models
+```
+
+起動直後はモデルの読み込みとコンパイルに時間がかかります。
+`/health` が HTTP 200 を返したら、次の例で `choices[0].message.content` が `42` になることを確認します。
+
+```bash
+curl -fsS http://127.0.0.1:8000/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "google/gemma-4-26B-A4B-it",
+    "messages": [{"role": "user", "content": "print(6 * 7) の標準出力だけを答えてください"}],
+    "chat_template_kwargs": {"enable_thinking": false},
+    "temperature": 0, "top_p": 1, "top_k": -1, "max_completion_tokens": 128, "seed": 0
+  }'
+```
+
+停止してコンテナを撤去するには次を実行します。モデルとイメージは残ります。
+再作成する場合は上記の `up -d` から繰り返します。
+
+```bash
+docker compose -p dgx-gemma4 --profile gemma4 down
+```
+
+起動に失敗したら上記のログで原因を確認してください。マウントエラーなら
+`$HOME/model_weights/google/gemma-4-26B-A4B-it` の存在と読み取り権限、
+メモリ不足なら `free -h` と他の GPU 利用状況を確認します。
+このプロファイルはテキスト専用、最大 8,192 トークン、同時実行数 1、GPU メモリ使用率 0.70 です。
 
 ## マルチモデル起動
 
