@@ -36,14 +36,37 @@ docker compose --profile multi up
 
 `backends/vllm/` で実行します。ARM64 用の vLLM 0.34.0 を digest で固定しています。
 事前にディスクの空き（重み約 51.6 GB とイメージの展開分）、GPU の空き、ポート 8000 の空きを確認してください。
-別の版が保存済みの場合は上書きせず、配置先を確認してください。
+モデル取得にはホスト側に [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/en/guides/cli) が必要です。
+`hf version` で確認してください（動作確認済みは 1.6.0）。以下は同じ Bash セッションで実行します。
 
 ```bash
 model=google/gemma-4-26B-A4B-it
 revision=4d7ae4984b7db7de8f8457170b3f1a419ee76d52
 dir="$HOME/model_weights/$model"
-hf download "$model" --revision "$revision" --local-dir "$dir" --dry-run
-hf download "$model" --revision "$revision" --local-dir "$dir"
+```
+
+**初回取得のみ**　空の一時ディレクトリを対象にして、保存先を作らずに取得予定を確認します。
+
+```bash
+preview=$(mktemp -d) && hf download "$model" --revision "$revision" --local-dir "$preview" --dry-run
+```
+
+プレビューが成功し、対象と容量を確認してから次を実行します。
+保存先がすでに存在する場合は `mkdir` が失敗し、ダウンロードは実行されません。
+
+```bash
+mkdir -p "$HOME/model_weights/google" &&
+  mkdir "$dir" &&
+  hf download "$model" --revision "$revision" --local-dir "$dir"
+```
+
+**取得後・既存モデルの再利用時**　次の検証に成功した場合のみ起動します。
+追加ファイルの警告が出たら、同じコマンドに `--fail-on-extra-files` を付けて再実行すると、追加ファイルがエラーとして列挙されます。
+hf が生成した `.cache/huggingface/` 配下の管理ファイルだけか確認し、それ以外があれば起動を見合わせてください。
+中断や版違いで検証に失敗した場合は、既存ディレクトリを別名で退避してから初回取得に戻ってください。
+
+```bash
+hf cache verify "$model" --revision "$revision" --local-dir "$dir" --fail-on-missing-files
 ```
 
 他のプロファイルと区別するため、すべての操作で同じプロジェクト名を指定します。
