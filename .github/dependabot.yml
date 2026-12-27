@@ -24,6 +24,11 @@ updates:
     schedule:
       interval: "weekly"
 
+  - package-ecosystem: "uv"
+    directory: "/tools/aiperf"
+    schedule:
+      interval: "weekly"
+
   # GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"

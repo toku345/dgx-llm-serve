@@ -39,3 +39,9 @@ jobs:
 
       - name: Check uv.lock
         run: uv lock --check
+
+      - name: Check AIPerf uv.lock
+        run: |
+          test -f tools/aiperf/pyproject.toml
+          test -f tools/aiperf/uv.lock
+          uv lock --project tools/aiperf --check

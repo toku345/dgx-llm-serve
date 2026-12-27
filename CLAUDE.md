@@ -26,6 +26,7 @@ dgx-llm-serve/
 │   └── nim/       # NVIDIA NIM (DGX Spark 向け)
 ├── artifacts/     # ベンチマーク結果 (aiperf 出力)
 ├── docs/          # 共通ドキュメント
+├── tools/aiperf/  # ベンチマーク用の独立した uv プロジェクト
 └── scripts/       # ユーティリティスクリプト
 ```
 
@@ -70,11 +71,14 @@ curl -X POST http://localhost:8000/v1/chat/completions \
 #   NIM:      Qwen/Qwen3-32B
 ```
 
-### ベンチマーク
+### モデル取得とベンチマーク
 
 ```bash
-# aiperf によるベンチマーク（結果は artifacts/ に出力）
-uv run scripts/benchmark.py --model <MODEL_NAME>
+# リポジトリルートで実行
+uv run --locked hf version
+
+# AIPerf によるベンチマーク（結果は artifacts/ に出力）
+uv run --project tools/aiperf --locked scripts/benchmark.py --model <MODEL_NAME>
 ```
 
 ## バックエンド固有の注意事項
@@ -106,7 +110,7 @@ uv run scripts/benchmark.py --model <MODEL_NAME>
 - ターゲット: DGX Spark OEM (GB10 SoC, ARM64, 128 GiB 統合メモリ)
 - NVIDIA GPU + nvidia-container-toolkit
 - Docker + Docker Compose
-- Python (uv で管理。ベンチマークスクリプト用)
+- Python 3.13 + uv（ルートは hf 2 系、tools/aiperf はベンチマーク用）
 - モデルウェイト: `~/model_weights/` に配置（NIM を除く）
 
 ## 関連ドキュメント
