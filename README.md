@@ -27,7 +27,7 @@
 - Docker + Docker Compose
 - NVIDIA Container Toolkit
 - モデルウェイト: `~/model_weights/` に配置（NIM を除く）
-- ベンチマーク用: Python 3.13 + uv（AIPerf 0.15.0 は Python 3.14 未対応）
+- モデル取得・ベンチマーク用: Python 3.13 + uv
 
 ## クイックスタート
 
@@ -43,6 +43,34 @@ cd backends/vllm && docker compose --profile qwen up
 
 # NVIDIA NIM (Qwen3-32B)
 cd backends/nim && docker compose up
+```
+
+## モデル取得とベンチマーク
+
+AIPerf が `huggingface-hub<2` を要求するため、ルートで Hugging Face CLI 2 系を、
+`tools/aiperf/` で AIPerf を管理します。以下はリポジトリルートで実行します。
+
+既存のルート `.venv` で AIPerf を使っていた場合は、初回のみ次の順に同期してください。
+2 行目でルートから AIPerf 用の依存が削除されます。
+
+```bash
+uv sync --project tools/aiperf --locked &&
+  uv sync --locked
+```
+
+モデル取得の例は [Gemma 4 の手順](backends/vllm/README.md#gemma-4-26b-a4b-itbf16) を参照してください。
+ベンチマークは対象モデルのサーバーを起動してから実行します。
+
+```bash
+uv run --locked hf version
+uv run --project tools/aiperf --locked scripts/benchmark.py --model Qwen/Qwen3-Coder-30B-A3B-Instruct
+```
+
+依存を手動で更新する場合は、対象に応じて次のコマンドを実行し、対応する `uv.lock` の差分を確認します。
+
+```bash
+uv lock --upgrade-package huggingface-hub
+uv lock --project tools/aiperf --upgrade-package aiperf
 ```
 
 ## API テスト

@@ -1,0 +1,8 @@
+[project]
+name = "dgx-aiperf"
+version = "0.1.0"
+requires-python = ">=3.13,<3.14"
+dependencies = ["aiperf>=0.15.0,<1.0"]
+
+[tool.uv]
+exclude-newer = "7 days"

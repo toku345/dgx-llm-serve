@@ -4,11 +4,11 @@ Wraps `aiperf profile` to run standardized benchmarks against
 OpenAI-compatible endpoints (vLLM, TRT-LLM, NIM).
 
 Usage:
-    uv run scripts/benchmark.py \
+    uv run --project tools/aiperf --locked scripts/benchmark.py \
         --model Qwen/Qwen3-Coder-30B-A3B-Instruct \
         --concurrency 1,2,4
 
-    uv run scripts/benchmark.py \
+    uv run --project tools/aiperf --locked scripts/benchmark.py \
         --model nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4 \
         --port 8001
 """
