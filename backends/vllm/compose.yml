@@ -305,3 +305,55 @@ services:
       - --disable-prefix-caching
       - --reasoning-parser
       - gemma4
+
+  vllm-qwen4:
+    <<: *common
+    profiles: ["qwen4"]
+    image: vllm/vllm-openai:v0.36.0@sha256:9007d5ec6d68eaa46ce396b0c69fa260e970a7ac16be78e89d74c07ebba42fea
+    restart: "no"
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - HF_HUB_OFFLINE=1
+      - VLLM_NO_USAGE_STATS=1
+      - VLLM_USE_RUST_FRONTEND=1
+      - VLLM_ENGINE_READY_TIMEOUT_S=1800
+    volumes:
+      - type: bind
+        source: ${HOME}/model_weights/Qwen/Qwen4-35B-A3B-FP8
+        target: /app/model/Qwen/Qwen4-35B-A3B-FP8
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 1800s
+    command:
+      - /app/model/Qwen/Qwen4-35B-A3B-FP8
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "8000"
+      - --served-model-name
+      - Qwen/Qwen4-35B-A3B-FP8
+      - --dtype
+      - auto
+      - --tensor-parallel-size
+      - "1"
+      - --gpu-memory-utilization
+      - "0.75"
+      - --max-model-len
+      - "8192"
+      - --max-num-seqs
+      - "1"
+      - --language-model-only
+      - --kv-cache-dtype
+      - fp8
+      - --disable-flashinfer-autotune
+      - --reasoning-parser
+      - qwen4
+      - --enable-auto-tool-choice
+      - --tool-call-parser
+      - qwen4

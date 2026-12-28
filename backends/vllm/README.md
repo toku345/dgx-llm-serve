@@ -6,6 +6,7 @@ vLLM を使用した LLM サービング環境。
 
 | プロファイル | モデル | 特徴 |
 |-------------|--------|------|
+| qwen4 | Qwen4-35B-A3B-FP8 | テキスト専用、ツール呼び出し対応。[専用の起動手順](#qwen4-35b-a3b-fp8) |
 | gemma4 | Gemma 4 26B A4B IT | BF16、テキスト専用。[専用の起動手順](#gemma-4-26b-a4b-itbf16) |
 | qwen | Qwen3-Coder-30B-A3B-Instruct | ツール呼び出し対応 |
 | qwen35 | Qwen3.5-35B-A3B-FP8 | Gated DeltaNet + MoE, FP8 量子化, thinking モード（reasoning_content 分離）, テキスト専用モード（ビジョン無効化） |
@@ -109,6 +110,61 @@ docker compose -p dgx-gemma4 --profile gemma4 down
 
 思考を有効にするには `chat_template_kwargs.enable_thinking` を `true` にします。
 `--reasoning-parser gemma4` が思考を回答本文から分離します。
+
+## Qwen4-35B-A3B-FP8
+
+`backends/vllm/` で実行します。Gemma 4 と同じポートと GPU を使うため、先に使用中のモデルを停止してください。
+公式 FP8 版の重みなど約 60.2 GB とイメージの展開分の空きが必要です。
+Hugging Face CLI で次の変数を使います。
+
+```bash
+model=Qwen/Qwen4-35B-A3B-FP8
+revision=96ea0a8503cae69ab63ba4710bce595e50d2998e
+dir="$HOME/model_weights/$model"
+```
+
+初回のみ、保存先が存在しないことを確認して取得します。
+
+```bash
+mkdir -p "$HOME/model_weights/Qwen" &&
+  mkdir "$dir" &&
+  hf download "$model" --revision "$revision" --local-dir "$dir"
+```
+
+取得済みの場合も次の照合を行い、失敗した場合や管理ファイル以外の追加ファイルがある場合は起動を見合わせてください。
+
+```bash
+hf cache verify "$model" --revision "$revision" --local-dir "$dir" --fail-on-missing-files
+```
+
+```bash
+docker compose -p dgx-qwen4 --profile qwen4 up -d
+docker compose -p dgx-qwen4 --profile qwen4 logs --tail 30
+curl -fsS http://127.0.0.1:8000/health
+curl -fsS http://127.0.0.1:8000/v1/models
+```
+
+初回は起動に数分かかります。`/health` が HTTP 200 を返したら、次の応答の `choices[0].message.content` が `42` になることを確認します。
+
+```bash
+curl -fsS http://127.0.0.1:8000/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "Qwen/Qwen4-35B-A3B-FP8",
+    "messages": [{"role": "user", "content": "print(6 * 7) の標準出力だけを答えてください"}],
+    "reasoning_effort": "none", "temperature": 0, "max_completion_tokens": 1024
+  }'
+```
+
+思考を有効にするには `reasoning_effort` を `low` に、ストリーミングには `stream` を `true` にします。
+ツール呼び出しには `tools` と `tool_choice: "auto"` を指定し、結果を同じ `tool_call_id` で返します。
+Python フロントエンドではヘルスチェック成功後もチャットが HTTP 400 になったため、Rust フロントエンドを有効にしています。
+
+停止時はモデルとイメージを残します。
+
+```bash
+docker compose -p dgx-qwen4 --profile qwen4 down
+```
 
 ## マルチモデル起動
 
