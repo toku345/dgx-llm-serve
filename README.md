@@ -31,6 +31,17 @@
 
 ## クイックスタート
 
+各サービスは `127.0.0.1:8000` を使います。リポジトリルートから起動するコマンドを 1 つ選んでください。
+
+**旧構成からの移行**　旧プロファイルが稼働している場合は、更新前に元の Compose ファイルがあるディレクトリで、
+起動時と同じプロジェクト名とプロファイルを指定して `docker compose down` を実行してください。
+例えば vLLM の旧 `qwen` を既定のプロジェクト名で起動した場合は、更新前の `backends/vllm/` で
+`docker compose --profile qwen down` を実行します。起動時に `-p` を使った場合は停止時も同じ値を指定します。
+
+vLLM は起動前に [Gemma 4 の取得・検証](backends/vllm/README.md#gemma-4-26b-a4b-itbf16) または
+[Qwen4 の取得・検証](backends/vllm/README.md#qwen4-35b-a3b-fp8) を済ませてください。
+指定のモデルディレクトリが存在しない場合、起動は失敗します。
+
 ```bash
 # TensorRT-LLM (Qwen3-FP4 単独)
 cd backends/trtllm && docker compose --profile qwen up
@@ -56,7 +67,7 @@ uv sync --project tools/aiperf --locked &&
   uv sync --locked
 ```
 
-モデル取得の例は [Gemma 4 の手順](backends/vllm/README.md#gemma-4-26b-a4b-itbf16) を参照してください。
+モデルの取得手順は[クイックスタート](#クイックスタート)の各モデルへのリンクを参照してください。
 ベンチマークは対象モデルのサーバーを起動してから実行します。
 
 ```bash
