@@ -21,7 +21,7 @@ services:
   vllm-gemma4:
     <<: *common
     profiles: ["gemma4"]
-    image: nvcr.io/nvidia/vllm:26.12-py3@sha256:5e21ac88fe81c143f7a8b615030526ac3a145e77a6426871533da71a1df05a8d
+    image: nvcr.io/nvidia/vllm:26.12-py3@sha256:d67a0f152ac297159c7063a5b958beb7958b5c620b25e2a477ac63c98146da38
     restart: "no"
     environment:
       - NVIDIA_VISIBLE_DEVICES=all
