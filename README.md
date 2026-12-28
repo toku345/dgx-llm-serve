@@ -17,8 +17,8 @@
 
 | バックエンド | 技術 | 対応モデル | 特徴 |
 |-------------|------|-----------|------|
-| [trtllm](backends/trtllm/) | TensorRT-LLM | Qwen3-FP4, Nemotron-NVFP4 | マルチモデル同時起動対応 |
-| [vllm](backends/vllm/) | vLLM | Qwen3-Coder, Nemotron, Nemotron-VL | ツール呼び出し対応 |
+| [trtllm](backends/trtllm/) | TensorRT-LLM | Qwen3-FP4 | Thinking モード対応 |
+| [vllm](backends/vllm/) | vLLM | Gemma 4, Qwen4 | テキスト専用、Qwen4 はツール呼び出し対応 |
 | [nim](backends/nim/) | NVIDIA NIM | Qwen3-32B, Llama-3.1-8B, Nemotron-Nano | NGC マネージドイメージ |
 
 ## 前提条件
@@ -31,15 +31,24 @@
 
 ## クイックスタート
 
+各サービスは `127.0.0.1:8000` を使います。リポジトリルートから起動するコマンドを 1 つ選んでください。
+
+**旧構成からの移行**　旧プロファイルが稼働している場合は、更新前に元の Compose ファイルがあるディレクトリで、
+起動時と同じプロジェクト名とプロファイルを指定して `docker compose down` を実行してください。
+例えば vLLM の旧 `qwen` を既定のプロジェクト名で起動した場合は、更新前の `backends/vllm/` で
+`docker compose --profile qwen down` を実行します。起動時に `-p` を使った場合は停止時も同じ値を指定します。
+
+vLLM は起動前に [Gemma 4 の取得・検証](backends/vllm/README.md#gemma-4-26b-a4b-itbf16) または
+[Qwen4 の取得・検証](backends/vllm/README.md#qwen4-35b-a3b-fp8) を済ませてください。
+指定のモデルディレクトリが存在しない場合、起動は失敗します。
+
 ```bash
 # TensorRT-LLM (Qwen3-FP4 単独)
 cd backends/trtllm && docker compose --profile qwen up
 
-# TRT-LLM マルチモデル (Qwen3-FP4 + Nemotron-NVFP4 を単一ポートで同時起動)
-cd backends/trtllm && docker compose --profile multi up
-
-# vLLM (Qwen3-Coder)
-cd backends/vllm && docker compose --profile qwen up
+# vLLM（どちらか一方）
+cd backends/vllm && docker compose -p dgx-gemma4 --profile gemma4 up
+cd backends/vllm && docker compose -p dgx-qwen4 --profile qwen4 up
 
 # NVIDIA NIM (Qwen3-32B)
 cd backends/nim && docker compose up
@@ -58,12 +67,12 @@ uv sync --project tools/aiperf --locked &&
   uv sync --locked
 ```
 
-モデル取得の例は [Gemma 4 の手順](backends/vllm/README.md#gemma-4-26b-a4b-itbf16) を参照してください。
+モデルの取得手順は[クイックスタート](#クイックスタート)の各モデルへのリンクを参照してください。
 ベンチマークは対象モデルのサーバーを起動してから実行します。
 
 ```bash
 uv run --locked hf version
-uv run --project tools/aiperf --locked scripts/benchmark.py --model Qwen/Qwen3-Coder-30B-A3B-Instruct
+uv run --project tools/aiperf --locked scripts/benchmark.py --model Qwen/Qwen4-35B-A3B-FP8
 ```
 
 依存を手動で更新する場合は、対象に応じて次のコマンドを実行し、対応する `uv.lock` の差分を確認します。
@@ -90,7 +99,7 @@ curl -X POST http://localhost:8000/v1/chat/completions \
 ## ドキュメント
 
 - [Thinking モード](docs/thinking-mode.md) - Qwen3 の思考プロセス出力
-- [ツール呼び出し](docs/tool-calling.md) - vLLM でのツール呼び出し設定とデバッグ
+- [ツール呼び出し](docs/tool-calling.md) - Qwen4 のツール呼び出し
 
 ## セキュリティに関する注意事項
 
@@ -118,9 +127,3 @@ ports:
 **注意**: LAN 公開時は以下を確認してください:
 - ルーターでポート 8000 への外部（インターネット）アクセスがブロックされていること
 - LAN 内の信頼できるデバイスのみがアクセスすること
-
-### リモートコード実行に関する注意
-
-vLLM / TRT-LLM の Nemotron モデル（`--trust-remote-code` / `--trust_remote_code` フラグ）は HuggingFace からのコード実行を許可しています:
-- サプライチェーン攻撃のリスクが存在します
-- モデル初回ダウンロード時に `~/.cache/huggingface` 内のコードを確認することを推奨します

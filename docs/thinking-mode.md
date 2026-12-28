@@ -6,7 +6,7 @@ Qwen3 モデルは推論時に「思考プロセス」を出力する Thinking �
 
 - **デフォルト**: 有効（Thinking モード）
 - **出力形式**: レスポンスに `<think>...</think>` タグで思考プロセスが含まれる
-- **対応バックエンド**: TensorRT-LLM, vLLM（Qwen3 系モデル）
+- **対応バックエンド**: TensorRT-LLM（Qwen3-FP4）
 
 ## Thinking モード（有効）
 
@@ -81,8 +81,3 @@ function removeThinking(response) {
   return response.replace(/<think>[\s\S]*?<\/think>\s*/g, '');
 }
 ```
-
-## 備考
-
-- Nemotron: `--reasoning_parser deepseek-r1` で思考過程が `reasoning_content` フィールドに分離される
-- Qwen3: Thinking タグの除去はクライアント側で実装が必要

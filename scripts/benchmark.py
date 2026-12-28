@@ -5,12 +5,11 @@ OpenAI-compatible endpoints (vLLM, TRT-LLM, NIM).
 
 Usage:
     uv run --project tools/aiperf --locked scripts/benchmark.py \
-        --model Qwen/Qwen3-Coder-30B-A3B-Instruct \
-        --concurrency 1,2,4
+        --model Qwen/Qwen4-35B-A3B-FP8 \
+        --concurrency 1
 
     uv run --project tools/aiperf --locked scripts/benchmark.py \
-        --model nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4 \
-        --port 8001
+        --model nvidia/Qwen3-30B-A3B-FP4
 """
 
 from __future__ import annotations
