@@ -262,7 +262,7 @@ services:
   vllm-gemma4:
     <<: *common
     profiles: ["gemma4"]
-    image: vllm/vllm-openai:v0.34.0@sha256:e40eb98263fa13418dda684147d73e8ec4a2b0e056a37e955dc189cd1b11dd16
+    image: nvcr.io/nvidia/vllm:26.12-py3@sha256:5e21ac88fe81c143f7a8b615030526ac3a145e77a6426871533da71a1df05a8d
     restart: "no"
     environment:
       - NVIDIA_VISIBLE_DEVICES=all
@@ -282,6 +282,8 @@ services:
       retries: 3
       start_period: 1800s
     command:
+      - vllm
+      - serve
       - /app/model/google/gemma-4-26B-A4B-it
       - --host
       - "0.0.0.0"
@@ -300,4 +302,6 @@ services:
       - --max-num-seqs
       - "1"
       - --language-model-only
-      - --no-enable-prefix-caching
+      - --disable-prefix-caching
+      - --reasoning-parser
+      - gemma4

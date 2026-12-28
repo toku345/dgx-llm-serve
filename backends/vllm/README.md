@@ -34,7 +34,7 @@ docker compose --profile multi up
 
 ## Gemma 4 26B A4B IT（BF16）
 
-`backends/vllm/` で実行します。ARM64 用の vLLM 0.34.0 を digest で固定しています。
+`backends/vllm/` で実行します。ARM64 用の NGC 26.12（vLLM 0.35.0 ベース）を digest で固定しています。
 事前にディスクの空き（重み約 51.6 GB とイメージの展開分）、GPU の空き、ポート 8000 の空きを確認してください。
 モデル取得には Python 3.13 と uv を使います。ルートの [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/en/guides/cli) 2 系を使うため、ホストへの CLI の個別インストールは不要です。
 以前の環境からは[移行手順](../../README.md#モデル取得とベンチマーク)に従って同期してください。以下は同じ Bash セッションで実行します。
@@ -106,6 +106,9 @@ docker compose -p dgx-gemma4 --profile gemma4 down
 `$HOME/model_weights/google/gemma-4-26B-A4B-it` の存在と読み取り権限、
 メモリ不足なら `free -h` と他の GPU 利用状況を確認します。
 このプロファイルはテキスト専用、最大 8,192 トークン、同時実行数 1、GPU メモリ使用率 0.70 です。
+
+思考を有効にするには `chat_template_kwargs.enable_thinking` を `true` にします。
+`--reasoning-parser gemma4` が思考を回答本文から分離します。
 
 ## マルチモデル起動
 
