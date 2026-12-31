@@ -68,7 +68,7 @@ services:
   vllm-qwen4:
     <<: *common
     profiles: ["qwen4"]
-    image: vllm/vllm-openai:v0.36.0@sha256:9007d5ec6d68eaa46ce396b0c69fa260e970a7ac16be78e89d74c07ebba42fea
+    image: vllm/vllm-openai:v0.36.0@sha256:690e6f539ad5745f0637f6eb0aff180733778e80c3a15fbed66952b131456aa2
     restart: "no"
     environment:
       - NVIDIA_VISIBLE_DEVICES=all
